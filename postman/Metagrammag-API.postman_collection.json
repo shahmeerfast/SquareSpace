@@ -1,0 +1,668 @@
+{
+	"info": {
+		"_postman_id": "metagrammag-api-collection",
+		"name": "Metagrammag Backend API",
+		"description": "Complete collection to test all backend API endpoints for the Squarespace/Metagrammag platform.\n\n**Setup:**\n1. Set collection variable `baseUrl` to `http://localhost:3000` (or your deployed API URL).\n2. Run **Auth > Login** and copy the token from the response.\n3. Set collection variable `token` to that value (or use the Login request's Tests script to auto-save it).\n4. Admin and protected endpoints use `Authorization: Bearer {{token}}`.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3000"
+		},
+		{
+			"key": "token",
+			"value": ""
+		},
+		{
+			"key": "sessionId",
+			"value": "sqs-test-123"
+		},
+		{
+			"key": "magazineId",
+			"value": ""
+		},
+		{
+			"key": "photoId",
+			"value": ""
+		},
+		{
+			"key": "orderId",
+			"value": ""
+		},
+		{
+			"key": "cartItemId",
+			"value": ""
+		}
+	],
+	"item": [
+		{
+			"name": "Health",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/health",
+							"host": ["{{baseUrl}}"],
+							"path": ["health"]
+						},
+						"description": "Check if the server is running. No auth required."
+					}
+				}
+			]
+		},
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Register Admin",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var json = pm.response.json();",
+									"    if (json.token) {",
+									"        pm.collectionVariables.set('token', json.token);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"yourpassword123\",\n  \"name\": \"Admin User\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/register",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "register"]
+						},
+						"description": "Create a new admin user. Returns JWT token."
+					}
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var json = pm.response.json();",
+									"    if (json.token) {",
+									"        pm.collectionVariables.set('token', json.token);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"yourpassword123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "login"]
+						},
+						"description": "Login with admin credentials. Token is auto-saved to collection variable `token`."
+					}
+				},
+				{
+					"name": "Get Current User",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/auth/me",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "auth", "me"]
+						},
+						"description": "Get current authenticated user. Requires Bearer token."
+					}
+				}
+			]
+		},
+		{
+			"name": "Flipbook",
+			"item": [
+				{
+					"name": "Get All Magazines",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/flipbook/magazines",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "flipbook", "magazines"]
+						},
+						"description": "Fetch all available magazines from the database."
+					}
+				},
+				{
+					"name": "Get Single Magazine",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/flipbook/magazines/{{magazineId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "flipbook", "magazines", "{{magazineId}}"]
+						},
+						"description": "Get magazine by ID. Set magazineId variable from Get All Magazines response."
+					}
+				},
+				{
+					"name": "Get Embed URL",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/flipbook/magazines/{{magazineId}}/embed?sessionId={{sessionId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "flipbook", "magazines", "{{magazineId}}", "embed"],
+							"query": [
+								{"key": "sessionId", "value": "{{sessionId}}"},
+								{"key": "userId", "value": "", "disabled": true}
+							]
+						},
+						"description": "Get embed URL for viewing magazine. Requires purchase for paid magazines."
+					}
+				},
+				{
+					"name": "Verify Access",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sessionId\": \"{{sessionId}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/flipbook/magazines/{{magazineId}}/verify",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "flipbook", "magazines", "{{magazineId}}", "verify"]
+						},
+						"description": "Check if session/user has access to the magazine."
+					}
+				},
+				{
+					"name": "Sync Magazines (Admin)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/flipbook/sync",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "flipbook", "sync"]
+						},
+						"description": "Sync magazines from Heyzine API. Admin only."
+					}
+				}
+			]
+		},
+		{
+			"name": "Photos",
+			"item": [
+				{
+					"name": "Upload Photo",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{"key": "photo", "type": "file", "src": ""},
+								{"key": "sessionId", "value": "{{sessionId}}", "type": "text"}
+							]
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/photos/upload",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "photos", "upload"]
+						},
+						"description": "Upload a photo. Select a file for the 'photo' key. sessionId or userId required."
+					}
+				},
+				{
+					"name": "Get Photos",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/photos?sessionId={{sessionId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "photos"],
+							"query": [
+								{"key": "sessionId", "value": "{{sessionId}}"},
+								{"key": "userId", "value": "", "disabled": true}
+							]
+						},
+						"description": "Get all photos for session or user."
+					}
+				},
+				{
+					"name": "Get Single Photo",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/photos/{{photoId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "photos", "{{photoId}}"]
+						},
+						"description": "Get photo details by ID."
+					}
+				},
+				{
+					"name": "Get Photo File",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/photos/{{photoId}}/file",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "photos", "{{photoId}}", "file"]
+						},
+						"description": "Serve the actual image file."
+					}
+				},
+				{
+					"name": "Delete Photo",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/photos/{{photoId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "photos", "{{photoId}}"]
+						},
+						"description": "Delete a photo by ID."
+					}
+				}
+			]
+		},
+		{
+			"name": "Cart",
+			"item": [
+				{
+					"name": "Get Cart",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/cart?sessionId={{sessionId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "cart"],
+							"query": [{"key": "sessionId", "value": "{{sessionId}}"}]
+						},
+						"description": "Get cart for session."
+					}
+				},
+				{
+					"name": "Add to Cart (Magazine)",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"productType\": \"magazine\",\n  \"productId\": \"{{magazineId}}\",\n  \"quantity\": 1\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/cart/items",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "cart", "items"]
+						},
+						"description": "Add a magazine to cart. Set magazineId from Get All Magazines."
+					}
+				},
+				{
+					"name": "Add to Cart (Photo Print)",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"productType\": \"photo_print\",\n  \"productId\": \"photo-product-id\",\n  \"quantity\": 1,\n  \"photoIds\": [\"{{photoId}}\"]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/cart/items",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "cart", "items"]
+						},
+						"description": "Add photo print to cart. Use photoId from Upload/Get Photos."
+					}
+				},
+				{
+					"name": "Add to Cart (Photo Book)",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"productType\": \"photo_book\",\n  \"productId\": \"photo-book-product-id\",\n  \"quantity\": 1,\n  \"photoIds\": [\"{{photoId}}\"]\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/cart/items",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "cart", "items"]
+						},
+						"description": "Add photo book to cart."
+					}
+				},
+				{
+					"name": "Update Cart Item",
+					"request": {
+						"method": "PUT",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"quantity\": 2\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/cart/items/{{cartItemId}}?sessionId={{sessionId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "cart", "items", "{{cartItemId}}"],
+							"query": [{"key": "sessionId", "value": "{{sessionId}}"}]
+						},
+						"description": "Update quantity. Set cartItemId from Get Cart response (items[]._id)."
+					}
+				},
+				{
+					"name": "Remove from Cart",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/cart/items/{{cartItemId}}?sessionId={{sessionId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "cart", "items", "{{cartItemId}}"],
+							"query": [{"key": "sessionId", "value": "{{sessionId}}"}]
+						},
+						"description": "Remove item from cart."
+					}
+				},
+				{
+					"name": "Clear Cart",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/cart?sessionId={{sessionId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "cart"],
+							"query": [{"key": "sessionId", "value": "{{sessionId}}"}]
+						},
+						"description": "Clear all items from cart."
+					}
+				}
+			]
+		},
+		{
+			"name": "Orders",
+			"item": [
+				{
+					"name": "Create Order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 201) {",
+									"    var json = pm.response.json();",
+									"    if (json.data && json.data._id) {",
+									"        pm.collectionVariables.set('orderId', json.data._id);",
+									"    }",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"sessionId\": \"{{sessionId}}\",\n  \"customerEmail\": \"customer@example.com\",\n  \"shippingAddress\": {\n    \"name\": \"John Doe\",\n    \"street\": \"123 Main St\",\n    \"city\": \"New York\",\n    \"state\": \"NY\",\n    \"zip\": \"10001\",\n    \"country\": \"US\"\n  }\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/orders",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders"]
+						},
+						"description": "Create order from current cart. Order ID is auto-saved to orderId variable."
+					}
+				},
+				{
+					"name": "Get Orders",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/orders?sessionId={{sessionId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders"],
+							"query": [
+								{"key": "sessionId", "value": "{{sessionId}}"},
+								{"key": "userId", "value": "", "disabled": true}
+							]
+						},
+						"description": "Get orders for session or user."
+					}
+				},
+				{
+					"name": "Get Single Order",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/{{orderId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "{{orderId}}"]
+						},
+						"description": "Get order by ID."
+					}
+				},
+				{
+					"name": "Process Payment",
+					"request": {
+						"method": "POST",
+						"header": [{"key": "Content-Type", "value": "application/json"}],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"paymentIntentId\": \"demo-payment-id-123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/{{orderId}}/pay",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "{{orderId}}", "pay"]
+						},
+						"description": "Mark order as paid. In production use real paymentIntentId from Stripe etc."
+					}
+				},
+				{
+					"name": "Payment Webhook",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Content-Type", "value": "application/json"},
+							{"key": "stripe-signature", "value": "your-webhook-signature"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"type\": \"payment_intent.succeeded\",\n  \"data\": {\n    \"object\": {\n      \"id\": \"pi_xxx\"\n    }\n  }\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/webhook",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "webhook"]
+						},
+						"description": "Webhook for payment provider. Verify signature in production."
+					}
+				},
+				{
+					"name": "Update Fulfillment (Admin)",
+					"request": {
+						"method": "PUT",
+						"header": [
+							{"key": "Authorization", "value": "Bearer {{token}}"},
+							{"key": "Content-Type", "value": "application/json"}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fulfillmentStatus\": \"sent_to_printer\",\n  \"luluOrderId\": \"lulu-order-123\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/orders/{{orderId}}/fulfillment",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "orders", "{{orderId}}", "fulfillment"]
+						},
+						"description": "Update order fulfillment status. Admin only. Fulfillment statuses: pending, sent_to_printer, in_production, shipped, delivered."
+					}
+				}
+			]
+		},
+		{
+			"name": "Admin",
+			"item": [
+				{
+					"name": "Dashboard",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/dashboard",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "dashboard"]
+						},
+						"description": "Get dashboard stats and recent orders."
+					}
+				},
+				{
+					"name": "All Orders",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/orders?page=1&limit=20",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "orders"],
+							"query": [
+								{"key": "page", "value": "1"},
+								{"key": "limit", "value": "20"},
+								{"key": "status", "value": "", "disabled": true},
+								{"key": "paymentStatus", "value": "", "disabled": true},
+								{"key": "fulfillmentStatus", "value": "", "disabled": true}
+							]
+						},
+						"description": "Get all orders with optional filters."
+					}
+				},
+				{
+					"name": "Order Details",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/orders/{{orderId}}",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "orders", "{{orderId}}"]
+						},
+						"description": "Get full order details by ID."
+					}
+				},
+				{
+					"name": "All Photos",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/photos?page=1&limit=50",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "photos"],
+							"query": [
+								{"key": "page", "value": "1"},
+								{"key": "limit", "value": "50"},
+								{"key": "status", "value": "", "disabled": true}
+							]
+						},
+						"description": "Get all uploaded photos."
+					}
+				},
+				{
+					"name": "All Magazines",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/magazines",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "magazines"]
+						},
+						"description": "Get all magazines in the system."
+					}
+				},
+				{
+					"name": "Sync Fulfillment",
+					"request": {
+						"method": "POST",
+						"header": [
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/orders/{{orderId}}/sync-fulfillment",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "orders", "{{orderId}}", "sync-fulfillment"]
+						},
+						"description": "Sync order fulfillment status from Lulu. Order must have luluOrderId."
+					}
+				},
+				{
+					"name": "API Health",
+					"request": {
+						"method": "GET",
+						"header": [
+							{"key": "Authorization", "value": "Bearer {{token}}"}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/admin/health",
+							"host": ["{{baseUrl}}"],
+							"path": ["api", "admin", "health"]
+						},
+						"description": "Check health of database, FlipBook, and Lulu APIs."
+					}
+				}
+			]
+		}
+	]
+}
