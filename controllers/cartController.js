@@ -39,7 +39,7 @@ exports.getCart = asyncHandler(async (req, res, next) => {
  * @access  Public
  */
 exports.addToCart = asyncHandler(async (req, res, next) => {
-  const { sessionId, productType, productId, quantity = 1, photoIds = [] } = req.body;
+  const { sessionId, productType, productId, quantity = 1, photoIds = [], isDigital = true } = req.body;
 
   if (!sessionId) {
     return next(new AppError('Session ID is required', 400));
@@ -56,12 +56,20 @@ exports.addToCart = asyncHandler(async (req, res, next) => {
 
   // Validate product exists and get price
   let price = 0;
+  let shippingFee = 0;
   if (productType === constants.PRODUCT_TYPE.MAGAZINE) {
     const magazine = await Magazine.findById(productId);
     if (!magazine || !magazine.isActive) {
       return next(new AppError('Magazine not found', 404));
     }
-    price = magazine.price;
+
+    if (isDigital) {
+      price = magazine.digitalPrice || 2.99;
+      shippingFee = 0;
+    } else {
+      price = magazine.printPrice || 14.99;
+      shippingFee = magazine.shippingFee || 4.99;
+    }
   } else if (productType === constants.PRODUCT_TYPE.PHOTO_PRINT || productType === constants.PRODUCT_TYPE.PHOTO_BOOK) {
     // Validate photos exist
     if (photoIds.length === 0) {
@@ -71,15 +79,17 @@ exports.addToCart = asyncHandler(async (req, res, next) => {
     if (photos.length !== photoIds.length) {
       return next(new AppError('One or more photos not found', 404));
     }
-    // Set price based on product type (adjust as needed)
+    // Set price based on product type
     price = productType === constants.PRODUCT_TYPE.PHOTO_PRINT ? 0.99 : 19.99;
+    shippingFee = 4.99; // Default shipping for physical photos
   }
 
-  // Check if item already exists in cart
+  // Check if item already exists in cart with same options
   const existingItemIndex = cart.items.findIndex(
-    (item) => item.productType === productType && 
-              item.productId.toString() === productId &&
-              JSON.stringify(item.photoIds.map(id => id.toString()).sort()) === JSON.stringify(photoIds.map(id => id.toString()).sort())
+    (item) => item.productType === productType &&
+      item.productId.toString() === productId &&
+      item.isDigital === isDigital &&
+      JSON.stringify(item.photoIds.map(id => id.toString()).sort()) === JSON.stringify(photoIds.map(id => id.toString()).sort())
   );
 
   if (existingItemIndex > -1) {
@@ -92,6 +102,8 @@ exports.addToCart = asyncHandler(async (req, res, next) => {
       productId,
       quantity,
       price,
+      shippingFee,
+      isDigital,
       photoIds: productType !== constants.PRODUCT_TYPE.MAGAZINE ? photoIds : undefined,
       magazineId: productType === constants.PRODUCT_TYPE.MAGAZINE ? productId : undefined,
     });

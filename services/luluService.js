@@ -29,7 +29,7 @@ class LuluService {
       const FormData = require('form-data');
       const fs = require('fs');
       const form = new FormData();
-      
+
       form.append('file', fs.createReadStream(photoPath));
       if (Object.keys(metadata).length > 0) {
         form.append('metadata', JSON.stringify(metadata));
@@ -53,12 +53,26 @@ class LuluService {
   async createPrintOrder(orderData) {
     try {
       const payload = {
-        line_items: orderData.items.map(item => ({
-          product_type: item.productType === 'photo_print' ? 'photo_print' : 'photo_book',
-          page_count: item.photoIds?.length || 1,
-          quantity: item.quantity,
-          pod_package_id: item.specifications?.packageId || 'standard',
-        })),
+        line_items: orderData.items.map(item => {
+          let podPackageId = item.specifications?.packageId || 'standard';
+          let productType = item.productType;
+
+          if (item.productType === 'magazine') {
+            productType = 'magazine';
+            podPackageId = 'US_MAG_850X1100_BW_STANDARD_60_GLOSS_COVER'; // Standard Lulu Magazine Spec
+          } else if (item.productType === 'photo_print') {
+            productType = 'photo_print';
+          } else {
+            productType = 'photo_book';
+          }
+
+          return {
+            product_type: productType,
+            page_count: item.pageCount || (item.photoIds?.length || 1),
+            quantity: item.quantity,
+            pod_package_id: podPackageId,
+          };
+        }),
         shipping_address: {
           name: orderData.shippingAddress.name,
           street1: orderData.shippingAddress.street,

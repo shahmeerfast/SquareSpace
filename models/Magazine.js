@@ -24,14 +24,21 @@ const magazineSchema = new mongoose.Schema({
   secureEmbedUrl: {
     type: String, // URL that requires authentication
   },
-  price: {
+  digitalPrice: {
     type: Number,
-    required: true,
-    default: 0,
+    default: 2.99,
+  },
+  printPrice: {
+    type: Number,
+    default: 14.99,
+  },
+  shippingFee: {
+    type: Number,
+    default: 4.99,
   },
   isPaid: {
     type: Boolean,
-    default: false,
+    default: true,
   },
   isActive: {
     type: Boolean,

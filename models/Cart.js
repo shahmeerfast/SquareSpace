@@ -30,6 +30,14 @@ const cartItemSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Magazine',
   },
+  isDigital: {
+    type: Boolean,
+    default: true,
+  },
+  shippingFee: {
+    type: Number,
+    default: 0,
+  },
 });
 
 const cartSchema = new mongoose.Schema({
@@ -58,7 +66,7 @@ const cartSchema = new mongoose.Schema({
 
 // Calculate total before saving
 cartSchema.pre('save', function (next) {
-  this.total = this.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  this.total = this.items.reduce((sum, item) => sum + ((item.price + (item.shippingFee || 0)) * item.quantity), 0);
   next();
 });
 
